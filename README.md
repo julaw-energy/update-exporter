@@ -10,8 +10,8 @@ docker run -d --name update-exporter --restart unless-stopped -p 127.0.0.1:9100:
   ghcr.io/julaw-energy/update-exporter:0.1.0
 curl http://127.0.0.1:9100/metrics     # the first answers take up to a minute
 ```
-Or see [`compose.yaml`](compose.yaml). Images are built for `linux/amd64` (on ARM, build it yourself: `docker build .`)
-and tagged `X.Y.Z`, `X.Y` and `latest`; pin `X.Y.Z`.
+Or see [`compose.yaml`](compose.yaml). Images are tagged `X.Y.Z`, `X.Y` and `latest` (pin `X.Y.Z`), for `linux/amd64` (Intel and AMD) and
+`linux/arm64`.
 
 **The Docker socket gives full control of Docker**, and `:ro` does not change that. Do not expose this container to a
 network you do not trust: `/metrics` has no login and lists what you run.
@@ -90,6 +90,8 @@ docker build -t update-exporter .
 
 ## Release
 Built and published from a developer's machine, there is no CI.
+
+Raise the version only when the program changes.
 
 1. Set the version in `Cargo.toml` (and run `cargo check` to update `Cargo.lock`), in `compose.yaml` and in the run
    command above.

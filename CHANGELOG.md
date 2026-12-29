@@ -10,7 +10,7 @@ First release: tells Prometheus which running containers have a newer image tag.
 - Also reports the newest version without a major upgrade (`same_major`).
 - Custom builds (`-custom.1`, `-patched`) follow their upstream's releases.
 - Says which images it cannot check (`image_check_success 0`).
-- Image: about 3 MB, `linux/amd64`; a few MiB of memory.
+- Image: about 3 MB, `linux/amd64` and `linux/arm64`; a few MiB of memory.
 
 Known limits: no registry logins, Docker's API over a Unix socket only, and a project that renames its tag style looks
 up to date.
