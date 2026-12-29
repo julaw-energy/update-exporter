@@ -1,0 +1,17 @@
+# An example to copy. Prometheus scrapes update-exporter:9100 on the network they share.
+services:
+  update-exporter:
+    image: ghcr.io/julaw-energy/update-exporter:0.1.0
+    container_name: update-exporter
+    restart: unless-stopped
+    # The Docker socket gives FULL control of Docker (":ro" does not limit what can be asked through it).
+    # Do not publish or route this container.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    pids_limit: 50
