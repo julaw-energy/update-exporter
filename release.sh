@@ -19,7 +19,7 @@ printf '\n```bash\ndocker pull %s:%s\n```\n' "$image" "$version" >> "$notes"
 grep -q "$image:$version" compose.yaml README.md || { echo "compose.yaml and README.md do not name $version." >&2; exit 1; }
 
 # the tests run inside the build
-docker build --pull -t "$image:$version" -t "$image:${version%.*}" -t "$image:latest" .
+BUILDX_BUILDER=default docker build --pull -t "$image:$version" -t "$image:${version%.*}" -t "$image:latest" .
 for t in "$version" "${version%.*}" latest; do docker push "$image:$t"; done
 
 git tag -a "$tag" -m "update-exporter $tag"
