@@ -7,7 +7,7 @@ socket and asks each image's registry for its tags. It only reads: it never pull
 ```bash
 docker run -d --name update-exporter --restart unless-stopped -p 127.0.0.1:9100:9100 \
   -v /var/run/docker.sock:/var/run/docker.sock:ro --read-only --cap-drop ALL \
-  ghcr.io/julaw-energy/update-exporter:0.1.1
+  ghcr.io/julaw-energy/update-exporter:0.2.0
 curl http://127.0.0.1:9100/metrics     # the first answers take up to a minute
 ```
 Or see [`compose.yaml`](compose.yaml). Images are tagged `X.Y.Z`, `X.Y` and `latest` (pin `X.Y.Z`), for `linux/amd64` (Intel and AMD) and
@@ -22,6 +22,7 @@ network you do not trust: `/metrics` has no login and lists what you run.
 | `CHECK_EVERY_HOURS` | `24` | how often each registry is asked; a failed request is retried after an hour |
 | `LISTEN_ADDRESS` | `0.0.0.0:9100` | where `/metrics` and `/healthz` are served |
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | the Docker API socket |
+| `RULES_DIR` | `/etc/update-exporter` | folder of rule files |
 
 A new or upgraded container shows within a minute.
 
@@ -31,6 +32,28 @@ A new or upgraded container shows within a minute.
 | `org.opencontainers.image.source` | project URL, passed on as `source` (most images already carry it) |
 | `update-exporter.upstream` | for your own build of another image: follow that image's releases |
 | `update-exporter.watch=false` | leave this container out |
+
+## Rule files (optional)
+Instead of labels, put `*.toml` files in a folder and mount it at `/etc/update-exporter`. See
+[`rules/example.toml.sample`](rules/example.toml.sample).
+
+```toml
+[[rule]]
+image = "minio/minio"          # without a tag; `*` stands for anything: "ghcr.io/my-org/*"
+watch = false
+
+[[rule]]
+container = "rauthy*"
+upstream = "ghcr.io/sebadob/rauthy"
+source = "https://github.com/sebadob/rauthy"
+```
+
+- A rule names containers by `image`, `container` or both (both must then match). `watch`, `upstream` and `source` mean
+  what the labels of the same name mean.
+- Any number of rules per file and files per folder. Files are taken in name order, and a later rule wins.
+- A label on the container wins over the files.
+- Changes apply within a minute, without a restart. A file with a mistake is reported in the log, and the rules it had
+  before stay until it is fixed.
 
 ## Metrics
 ```

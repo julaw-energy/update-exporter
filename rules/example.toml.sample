@@ -1,0 +1,17 @@
+# Copy to a file ending in .toml (for example mine.toml) and edit. Only *.toml files are read; see ../README.md.
+
+# leave an image out
+[[rule]]
+image = "minio/minio"
+watch = false
+
+# leave out what you build yourself
+# [[rule]]
+# container = "myapp*"
+# watch = false
+
+# your own build of another project: follow that project's releases
+# [[rule]]
+# image = "ghcr.io/my-org/rauthy"
+# upstream = "ghcr.io/sebadob/rauthy"
+# source = "https://github.com/sebadob/rauthy"

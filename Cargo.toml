@@ -1,6 +1,6 @@
 [package]
 name = "update-exporter"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/julaw-energy/update-exporter"
@@ -10,6 +10,7 @@ rust-version = "1.91"   # Duration::from_hours
 
 [dependencies]
 serde_json = "1"   # reading JSON
+toml = { version = "1", default-features = false, features = ["parse", "serde"] }   # reading the rule files
 ureq = "3"         # HTTPS requests, without an async runtime
 
 # smallest binary

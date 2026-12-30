@@ -3,6 +3,8 @@
 
 #![allow(clippy::option_if_let_else)] // a `match` reads better than `map_or_else` here
 
+mod rules;
+
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -19,7 +21,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const RETRY_AFTER_FAILURE: Duration = Duration::from_hours(1);
 
-// container labels we read; an image's own labels are among its container's
+// container labels we read (the same can be said in rule files, see rules.rs; a label wins); an image's own labels are among its container's
 /// where the project lives, for the release-notes link (a standard label many images already carry)
 const SOURCE_LABEL: &str = "org.opencontainers.image.source";
 /// for our own builds: the image whose releases to watch instead, e.g. ghcr.io/sebadob/rauthy
@@ -328,8 +330,8 @@ struct Container {
     upstream: Option<String>,
 }
 
-/// Every running container
-fn running() -> Result<Vec<Container>> {
+/// Every running container that is to be watched
+fn running(rules: &[rules::Rule]) -> Result<Vec<Container>> {
     let mut out = Vec::new();
     for c in docker_get("/containers/json")?.as_array().ok_or("docker: not a list")? {
         let name = c["Names"][0]
@@ -347,16 +349,20 @@ fn running() -> Result<Vec<Container>> {
             image = full["Config"]["Image"].as_str().unwrap_or_default().to_string();
         }
         let label = |key: &str| c["Labels"][key].as_str().filter(|v| !v.is_empty());
-        if label(WATCH_LABEL) == Some("false") {
+        let rule = rules::settings_for(rules, &name, &image);
+        if label(WATCH_LABEL).map_or_else(|| rule.watch == Some(false), |v| v == "false") {
             continue;
         }
+        let source = label(SOURCE_LABEL)
+            .filter(|url| url.starts_with("https://"))
+            .map(|url| url.trim_end_matches('/').trim_end_matches(".git").to_string())
+            .or(rule.source);
+        let upstream = label(UPSTREAM_LABEL).map(str::to_string).or(rule.upstream);
         out.push(Container {
             name,
             image,
-            source: label(SOURCE_LABEL)
-                .filter(|url| url.starts_with("https://"))
-                .map(|url| url.trim_end_matches('/').trim_end_matches(".git").to_string()),
-            upstream: label(UPSTREAM_LABEL).map(str::to_string),
+            source,
+            upstream,
         });
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
@@ -442,10 +448,15 @@ fn latest_for(
 }
 
 /// Looks at what runs now and writes the metrics text.
-fn refresh(web: &ureq::Agent, cache: &mut HashMap<String, Answer>, every: Duration) -> Result<String> {
+fn refresh(
+    web: &ureq::Agent,
+    cache: &mut HashMap<String, Answer>,
+    every: Duration,
+    rules: &[rules::Rule],
+) -> Result<String> {
     let mut updates = String::new();
     let mut checks = String::new();
-    for container in running()? {
+    for container in running(rules)? {
         let (_, repo, tag) = split_image(&container.image);
         let latest = latest_for(web, cache, every, &container, Within::Any);
         let name = &container.name;
@@ -531,8 +542,9 @@ fn main() -> Result<()> {
     thread::spawn(move || {
         let web = agent();
         let mut cache = HashMap::new();
+        let mut folder = rules::Folder::new(setting("RULES_DIR", "/etc/update-exporter"));
         loop {
-            let text = refresh(&web, &mut cache, every).unwrap_or_else(|e| {
+            let text = refresh(&web, &mut cache, every, &folder.read()).unwrap_or_else(|e| {
                 eprintln!("ERROR {e}");
                 String::new() // report nothing rather than something old
             });
