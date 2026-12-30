@@ -391,7 +391,7 @@ fn tags_of<'a>(
     if stale {
         let tags = list_tags(web, &registry, &repo);
         if let Err(e) = &tags {
-            eprintln!("{key}: {e}");
+            eprintln!("WARN {key}: {e}");
         }
         cache.insert(
             key.clone(),
@@ -533,7 +533,7 @@ fn main() -> Result<()> {
         let mut cache = HashMap::new();
         loop {
             let text = refresh(&web, &mut cache, every).unwrap_or_else(|e| {
-                eprintln!("{e}");
+                eprintln!("ERROR {e}");
                 String::new() // report nothing rather than something old
             });
             *shared.write().unwrap() = text;
@@ -542,13 +542,13 @@ fn main() -> Result<()> {
     });
 
     eprintln!(
-        "update-exporter {VERSION} listening on {address}, asking registries every {} h",
+        "INFO update-exporter {VERSION} listening on {address}, asking registries every {} h",
         every.as_secs() / 3600
     );
     // one request at a time is plenty for Prometheus and the health check
     for stream in listener.incoming().flatten() {
         if let Err(e) = serve(stream, &metrics) {
-            eprintln!("{e}");
+            eprintln!("WARN {e}");
         }
     }
     Ok(())

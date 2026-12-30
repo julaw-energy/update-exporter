@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.1.1
+- Log lines start with their level (`INFO`, `WARN`, `ERROR`), so that log viewers such as Loki can filter by it.
+
 ## v0.1.0
 First release: tells Prometheus which running containers have a newer image tag.
 

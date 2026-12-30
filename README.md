@@ -7,7 +7,7 @@ socket and asks each image's registry for its tags. It only reads: it never pull
 ```bash
 docker run -d --name update-exporter --restart unless-stopped -p 127.0.0.1:9100:9100 \
   -v /var/run/docker.sock:/var/run/docker.sock:ro --read-only --cap-drop ALL \
-  ghcr.io/julaw-energy/update-exporter:0.1.0
+  ghcr.io/julaw-energy/update-exporter:0.1.1
 curl http://127.0.0.1:9100/metrics     # the first answers take up to a minute
 ```
 Or see [`compose.yaml`](compose.yaml). Images are tagged `X.Y.Z`, `X.Y` and `latest` (pin `X.Y.Z`), for `linux/amd64` (Intel and AMD) and
