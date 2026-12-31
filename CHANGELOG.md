@@ -3,7 +3,7 @@
 ## v0.2.0
 - Rule files, as an alternative to container labels: `*.toml` files in `/etc/update-exporter` (`RULES_DIR`) can leave
   images or containers out, set an upstream or a release-notes address. Changes apply within a minute, no restart.
-- Labels work as before, and win over the files.
+- Labels work as before and win over the files, except that a rule's `source` wins over the label.
 
 ## v0.1.1
 - Log lines start with their level (`INFO`, `WARN`, `ERROR`), so that log viewers such as Loki can filter by it.

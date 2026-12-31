@@ -51,7 +51,8 @@ source = "https://github.com/sebadob/rauthy"
 - A rule names containers by `image`, `container` or both (both must then match). `watch`, `upstream` and `source` mean
   what the labels of the same name mean.
 - Any number of rules per file and files per folder. Files are taken in name order, and a later rule wins.
-- A label on the container wins over the files.
+- A label on the container wins over the files, except for `source`: many images carry that label themselves, so a
+  rule can correct it.
 - Changes apply within a minute, without a restart. A file with a mistake is reported in the log, and the rules it had
   before stay until it is fixed.
 

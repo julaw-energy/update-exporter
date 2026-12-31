@@ -21,7 +21,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const RETRY_AFTER_FAILURE: Duration = Duration::from_hours(1);
 
-// container labels we read (the same can be said in rule files, see rules.rs; a label wins); an image's own labels are among its container's
+// container labels we read (the same can be said in rule files, see rules.rs); an image's own labels are among its container's
 /// where the project lives, for the release-notes link (a standard label many images already carry)
 const SOURCE_LABEL: &str = "org.opencontainers.image.source";
 /// for our own builds: the image whose releases to watch instead, e.g. ghcr.io/sebadob/rauthy
@@ -353,10 +353,12 @@ fn running(rules: &[rules::Rule]) -> Result<Vec<Container>> {
         if label(WATCH_LABEL).map_or_else(|| rule.watch == Some(false), |v| v == "false") {
             continue;
         }
-        let source = label(SOURCE_LABEL)
-            .filter(|url| url.starts_with("https://"))
-            .map(|url| url.trim_end_matches('/').trim_end_matches(".git").to_string())
-            .or(rule.source);
+        // a rule wins here: many images carry their own source label, which a rule must be able to correct
+        let source = rule.source.or_else(|| {
+            label(SOURCE_LABEL)
+                .filter(|url| url.starts_with("https://"))
+                .map(|url| url.trim_end_matches('/').trim_end_matches(".git").to_string())
+        });
         let upstream = label(UPSTREAM_LABEL).map(str::to_string).or(rule.upstream);
         out.push(Container {
             name,
